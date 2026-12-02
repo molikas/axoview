@@ -879,6 +879,11 @@ export const SceneCanvas = memo(
       const detachLoss = attachContextLossRecovery(canvas, {
         onLost: () => {
           contextLost = true;
+          // A lost context has no picture: it must not keep reporting the last
+          // frame as complete, or the export dialog (waitForIconsDrawn) would
+          // capture a blank canvas as ready. The restore path's drawNow() sets
+          // it again.
+          canvas.dataset.allIconsDrawn = 'false';
         },
         onRestored: () => {
           const rebuilt = createSpriteBatch(canvas, atlasSize, 2);

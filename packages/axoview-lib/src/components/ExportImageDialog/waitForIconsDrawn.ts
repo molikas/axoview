@@ -49,10 +49,18 @@ export const waitForIconsDrawn = (
       // deterministic blank CI preview. Warm caches (an ordered spec run) flip
       // readiness before the resize; cold solo runs flip it after — the
       // order-dependence in one clause. A 1×1 buffer is not a capturable frame.
+      //
+      // Third CI round (trace from run 46800079652): that pre-resize 1×1 CSS box
+      // at devicePixelRatio 2 is a 2×2 backing store, which passed a raw
+      // `width > 1` check. The scene drawn into 4 pixels averaged to one flat
+      // blue, and the export stretched it into a solid-blue preview. Measure
+      // the CSS size the buffer stands for (backing px ÷ the dpr SceneCanvas
+      // drew at), so the guard holds at any dpr.
+      const dpr = Number(canvas?.dataset.backingDpr) || 1;
       if (
         canvas &&
-        canvas.width > 1 &&
-        canvas.height > 1 &&
+        canvas.width / dpr > 1 &&
+        canvas.height / dpr > 1 &&
         canvas.dataset.allIconsDrawn === 'true' &&
         Number(canvas.dataset.nodesDrawn ?? '0') >= minNodesDrawn
       ) {
