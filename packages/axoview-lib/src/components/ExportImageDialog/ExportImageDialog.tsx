@@ -48,7 +48,7 @@ import { customVars } from 'src/styles/theme';
 import { ColorPicker } from 'src/components/ColorSelector/ColorPicker';
 import { DOMErrorBoundary } from 'src/components/DOMErrorBoundary';
 import { useTranslation } from 'src/stores/localeStore';
-import { waitForIconsDrawn } from './waitForIconsDrawn';
+import { captureUntilReady, waitForIconsDrawn } from './waitForIconsDrawn';
 
 interface Props {
   onClose: () => void;
@@ -718,6 +718,9 @@ export const ExportImageDialog = memo(({ onClose }: Props) => {
     // exceed the initial window; give them room before settling for the frame
     // that is there. Still bounded — the export can never hang on it.
     const ICONS_RECAPTURE_TIMEOUT_MS = 5000;
+    // Overall cap on the recovery loop: past this the preview keeps whatever
+    // the last window captured.
+    const ICONS_RECAPTURE_MAX_TOTAL_MS = 30000;
 
     const run = async () => {
       const iconsReady = await waitForIconsDrawn(
@@ -735,17 +738,21 @@ export const ExportImageDialog = memo(({ onClose }: Props) => {
       // replace the incomplete image. Bounded by ICONS_RECAPTURE_TIMEOUT_MS so
       // it always resolves and stops.
       if (iconsReady || cancelled) return;
-      await waitForIconsDrawn(
-        containerRef.current,
-        ICONS_RECAPTURE_TIMEOUT_MS,
-        minNodesForCaptureRef.current
-      );
-      if (cancelled) return;
-      // Recapture even if readiness never flipped: the first capture is known
-      // not-ready, so the freshest frame is never a worse replacement — and when
-      // readiness is simply late (slow runner), waiting out the budget and NOT
-      // recapturing is exactly the bug that froze a blank preview for good.
-      await exportImageRef.current();
+      // Keep watching until readiness is real, recapturing after every window
+      // (see captureUntilReady). A single bounded window froze a blank preview
+      // whenever readiness landed after it — the slow-runner case on CI.
+      await captureUntilReady({
+        waitReady: (timeoutMs) =>
+          waitForIconsDrawn(
+            containerRef.current,
+            timeoutMs,
+            minNodesForCaptureRef.current
+          ),
+        capture: () => exportImageRef.current(),
+        isCancelled: () => cancelled,
+        windowMs: ICONS_RECAPTURE_TIMEOUT_MS,
+        maxTotalMs: ICONS_RECAPTURE_MAX_TOTAL_MS
+      });
     };
     run();
 

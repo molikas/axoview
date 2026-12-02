@@ -78,3 +78,38 @@ export const waitForIconsDrawn = (
     };
     requestAnimationFrame(poll);
   });
+
+// QA #10 (third CI round, master pushes after #97): the recovery used to be ONE
+// bounded wait followed by ONE recapture. When readiness arrived after that
+// window (a slow CI runner), nothing captured again and the background-only
+// preview stuck for good — deterministic on master pushes, invisible locally.
+// This keeps watching instead: each window that times out still recaptures (the
+// freshest frame is never worse than a known-not-ready one), and the loop ends
+// on the first window in which readiness is real — captured right after — or
+// once `maxTotalMs` has elapsed, so the export can never hang.
+export const captureUntilReady = async ({
+  waitReady,
+  capture,
+  isCancelled,
+  windowMs,
+  maxTotalMs,
+  now = () => performance.now()
+}: {
+  waitReady: (timeoutMs: number) => Promise<boolean>;
+  capture: () => Promise<void>;
+  isCancelled: () => boolean;
+  windowMs: number;
+  maxTotalMs: number;
+  now?: () => number;
+}): Promise<boolean> => {
+  const start = now();
+  while (!isCancelled()) {
+    const remaining = maxTotalMs - (now() - start);
+    if (remaining <= 0) return false;
+    const ready = await waitReady(Math.min(windowMs, remaining));
+    if (isCancelled()) return false;
+    await capture();
+    if (ready) return true;
+  }
+  return false;
+};
