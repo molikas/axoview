@@ -160,6 +160,33 @@ describe('waitForIconsDrawn (QA #10)', () => {
       expect(settled).toBe('pending');
     });
 
+    // QA #10, third CI round (trace from run 46800079652): the same pre-resize
+    // 1×1 CSS box at devicePixelRatio 2 is a 2×2 backing store, which passed a
+    // `width > 1` guard. The scene drawn into 4 pixels averaged to one flat
+    // blue, and the export stretched it into the solid-blue preview: the exact
+    // 0.0010160945… ratio of every failing run. The guard is on CSS size.
+    it('does NOT resolve on the 2×2 pre-resize buffer at devicePixelRatio 2', async () => {
+      const canvas = drawnCanvas();
+      canvas.width = 2;
+      canvas.height = 2;
+      canvas.dataset.backingDpr = '2';
+      canvas.dataset.nodesDrawn = '1';
+      let settled: boolean | 'pending' = 'pending';
+      void waitForIconsDrawn(containerWith(canvas), 1000, 1).then((v) => {
+        settled = v;
+      });
+
+      frame();
+      await Promise.resolve();
+      expect(settled).toBe('pending');
+
+      canvas.width = 1698; // rendererSize lands: 849×491 CSS at dpr 2
+      canvas.height = 982;
+      frame();
+      await Promise.resolve();
+      expect(settled).toBe(true);
+    });
+
     it('resolves true once the buffer takes its real size', async () => {
       const canvas = drawnCanvas();
       canvas.width = 1;

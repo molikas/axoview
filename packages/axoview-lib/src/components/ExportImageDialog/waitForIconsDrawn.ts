@@ -49,10 +49,18 @@ export const waitForIconsDrawn = (
       // deterministic blank CI preview. Warm caches (an ordered spec run) flip
       // readiness before the resize; cold solo runs flip it after — the
       // order-dependence in one clause. A 1×1 buffer is not a capturable frame.
+      //
+      // Third CI round (trace from run 46800079652): that pre-resize 1×1 CSS box
+      // at devicePixelRatio 2 is a 2×2 backing store, which passed a raw
+      // `width > 1` check. The scene drawn into 4 pixels averaged to one flat
+      // blue, and the export stretched it into a solid-blue preview. Measure
+      // the CSS size the buffer stands for (backing px ÷ the dpr SceneCanvas
+      // drew at), so the guard holds at any dpr.
+      const dpr = Number(canvas?.dataset.backingDpr) || 1;
       if (
         canvas &&
-        canvas.width > 1 &&
-        canvas.height > 1 &&
+        canvas.width / dpr > 1 &&
+        canvas.height / dpr > 1 &&
         canvas.dataset.allIconsDrawn === 'true' &&
         Number(canvas.dataset.nodesDrawn ?? '0') >= minNodesDrawn
       ) {
@@ -78,3 +86,38 @@ export const waitForIconsDrawn = (
     };
     requestAnimationFrame(poll);
   });
+
+// QA #10 (third CI round, master pushes after #97): the recovery used to be ONE
+// bounded wait followed by ONE recapture. When readiness arrived after that
+// window (a slow CI runner), nothing captured again and the background-only
+// preview stuck for good — deterministic on master pushes, invisible locally.
+// This keeps watching instead: each window that times out still recaptures (the
+// freshest frame is never worse than a known-not-ready one), and the loop ends
+// on the first window in which readiness is real — captured right after — or
+// once `maxTotalMs` has elapsed, so the export can never hang.
+export const captureUntilReady = async ({
+  waitReady,
+  capture,
+  isCancelled,
+  windowMs,
+  maxTotalMs,
+  now = () => performance.now()
+}: {
+  waitReady: (timeoutMs: number) => Promise<boolean>;
+  capture: () => Promise<void>;
+  isCancelled: () => boolean;
+  windowMs: number;
+  maxTotalMs: number;
+  now?: () => number;
+}): Promise<boolean> => {
+  const start = now();
+  while (!isCancelled()) {
+    const remaining = maxTotalMs - (now() - start);
+    if (remaining <= 0) return false;
+    const ready = await waitReady(Math.min(windowMs, remaining));
+    if (isCancelled()) return false;
+    await capture();
+    if (ready) return true;
+  }
+  return false;
+};
