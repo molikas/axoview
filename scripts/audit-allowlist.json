@@ -67,7 +67,15 @@
     "extraction escapes and an async-extraction deadlock) were published while",
     "PR #100 was in CI. All eight, like GHSA-25mm-r35j-6hgm, hit only the tar 7.5.22",
     "that npm bundles; tar 8.x fixes them but no npm release bundles it yet. They",
-    "share one review, written out in each entry below."
+    "share one review, written out in each entry below.",
+    "",
+    "2026-12-01, third wave: nine more node-tar advisories (archive-parsing bugs:",
+    "PAX/ustar header handling, NUL truncation, a zstd-magic crash, a memory blow-up)",
+    "were published while PR #99 was in CI. Same single affected copy, same review",
+    "as the second wave. GHSA-mpg7-vg3p-wc3m names an npm postinstall RCE on Windows:",
+    "that route needs this npm to INSTALL a hostile archive on Windows. The linked copy",
+    "never installs, and the Docker build stage that does run this npm version is Linux",
+    "and unpacks only integrity-pinned lockfile tarballs."
   ],
   "allow": [
     {
@@ -247,6 +255,114 @@
       "why": "The only affected copy in the audited tree is tar 7.5.22 bundled inside npm 11.21.3 (node_modules/npm/node_modules/tar); no other tar is installed. These are EXTRACTION bugs: they need the victim to unpack a hostile archive. The linked copy (node_modules/.bin/npm, npx) only launches `npm run` scripts and `npx --no-install` binaries already in node_modules, so it never downloads or unpacks a tarball; CI installs with the runner's own npm. The same npm VERSION does extract archives in one place outside this tree: the Dockerfile build stage pins `npm install -g npm@11.21.3` and runs `npm ci`. Every tarball it unpacks there is a registry package whose sha512 integrity is pinned in package-lock.json, so a hostile archive would need a tampered locked package, which the integrity check rejects. That npm also exists only in the build stage; the shipped node:22-alpine stage copies the backend's node_modules and the static build, not that npm.",
       "noForwardFix": "Patched in tar 8.0.0, but a bundled dependency cannot be overridden, and npm 12.2.3 (the newest) still bundles tar ^7.5.22. npm audit's only remedy is a BREAKING downgrade to semantic-release 21.",
       "tripwire": "This entry matches by advisory id, so it would also hide a NEW affected tar anywhere in the root tree. If `npm audit` ever lists a tar node outside node_modules/npm/, re-review instead of relying on this entry. Also re-review if the lockfile's integrity hashes are ever bypassed or stripped, if the Docker build ever runs `npm install` instead of `npm ci`, or if any script makes the linked npm install, pack or unpack something. Drop this entry once an npm release bundles tar >= 8.0.0, and bump the Dockerfile's npm pin with it.",
+      "acceptedOn": "2026-12-01",
+      "reviewBy": "2027-03-01"
+    },
+    {
+      "id": "GHSA-wpwg-r92p-fjjh",
+      "package": "tar",
+      "title": "node-tar: Incomplete NUL-byte truncation in ustar, GNU, and PAX names causes name differentials and async crashes",
+      "scope": "root",
+      "shipped": false,
+      "why": "The only affected copy in the audited tree is tar 7.5.22 bundled inside npm 11.21.3 (node_modules/npm/node_modules/tar); no other tar is installed. These are EXTRACTION bugs: they need the victim to unpack a hostile archive. The linked copy (node_modules/.bin/npm, npx) only launches `npm run` scripts and `npx --no-install` binaries already in node_modules, so it never downloads or unpacks a tarball; CI installs with the runner's own npm. The same npm VERSION does extract archives in one place outside this tree: the Dockerfile build stage pins `npm install -g npm@11.21.3` and runs `npm ci`. Every tarball it unpacks there is a registry package whose sha512 integrity is pinned in package-lock.json, so a hostile archive would need a tampered locked package, which the integrity check rejects. That npm also exists only in the build stage; the shipped node:22-alpine stage copies the backend's node_modules and the static build, not that npm.",
+      "noForwardFix": "Patched in tar 8.0.0, but a bundled dependency cannot be overridden, and npm 12.2.3 (the newest) still bundles tar ^7.5.22. npm audit's only remedy is a BREAKING downgrade to semantic-release 21.",
+      "tripwire": "This entry matches by advisory id, so it would also hide a NEW affected tar anywhere in the root tree. If `npm audit` ever lists a tar node outside node_modules/npm/, re-review instead of relying on this entry. Also re-review if the lockfile's integrity hashes are ever bypassed or stripped, if the Docker build ever runs `npm install` instead of `npm ci`, or if any script makes the linked npm install, pack or unpack something. Drop this entry once an npm release bundles tar >= 8.0.0, and bump the Dockerfile's npm pin with it.",
+      "acceptedOn": "2026-12-01",
+      "reviewBy": "2027-03-01"
+    },
+    {
+      "id": "GHSA-rgjp-p5j7-w36x",
+      "package": "tar",
+      "title": "node-tar parses PAX extended headers by newline-splitting instead of length-delimiting, causing record dropping and forged-field injection",
+      "scope": "root",
+      "shipped": false,
+      "why": "The only affected copy in the audited tree is tar 7.5.22 bundled inside npm 11.21.3 (node_modules/npm/node_modules/tar); no other tar is installed. These are EXTRACTION bugs: they need the victim to unpack a hostile archive. The linked copy (node_modules/.bin/npm, npx) only launches `npm run` scripts and `npx --no-install` binaries already in node_modules, so it never downloads or unpacks a tarball; CI installs with the runner's own npm. The same npm VERSION does extract archives in one place outside this tree: the Dockerfile build stage pins `npm install -g npm@11.21.3` and runs `npm ci`. Every tarball it unpacks there is a registry package whose sha512 integrity is pinned in package-lock.json, so a hostile archive would need a tampered locked package, which the integrity check rejects. That npm also exists only in the build stage; the shipped node:22-alpine stage copies the backend's node_modules and the static build, not that npm.",
+      "noForwardFix": "Patched in tar 8.0.0, but a bundled dependency cannot be overridden, and npm 12.2.3 (the newest) still bundles tar ^7.5.22. npm audit's only remedy is a BREAKING downgrade to semantic-release 21.",
+      "tripwire": "This entry matches by advisory id, so it would also hide a NEW affected tar anywhere in the root tree. If `npm audit` ever lists a tar node outside node_modules/npm/, re-review instead of relying on this entry. Also re-review if the lockfile's integrity hashes are ever bypassed or stripped, if the Docker build ever runs `npm install` instead of `npm ci`, or if any script makes the linked npm install, pack or unpack something. Drop this entry once an npm release bundles tar >= 8.0.0, and bump the Dockerfile's npm pin with it.",
+      "acceptedOn": "2026-12-01",
+      "reviewBy": "2027-03-01"
+    },
+    {
+      "id": "GHSA-qv2w-fc3h-pm27",
+      "package": "tar",
+      "title": "node-tar: Archive framing differential from PAX size still being applied to GNU/PAX meta entries via ReadEntry and related size/precedence inconsistencies",
+      "scope": "root",
+      "shipped": false,
+      "why": "The only affected copy in the audited tree is tar 7.5.22 bundled inside npm 11.21.3 (node_modules/npm/node_modules/tar); no other tar is installed. These are EXTRACTION bugs: they need the victim to unpack a hostile archive. The linked copy (node_modules/.bin/npm, npx) only launches `npm run` scripts and `npx --no-install` binaries already in node_modules, so it never downloads or unpacks a tarball; CI installs with the runner's own npm. The same npm VERSION does extract archives in one place outside this tree: the Dockerfile build stage pins `npm install -g npm@11.21.3` and runs `npm ci`. Every tarball it unpacks there is a registry package whose sha512 integrity is pinned in package-lock.json, so a hostile archive would need a tampered locked package, which the integrity check rejects. That npm also exists only in the build stage; the shipped node:22-alpine stage copies the backend's node_modules and the static build, not that npm.",
+      "noForwardFix": "Patched in tar 8.0.0, but a bundled dependency cannot be overridden, and npm 12.2.3 (the newest) still bundles tar ^7.5.22. npm audit's only remedy is a BREAKING downgrade to semantic-release 21.",
+      "tripwire": "This entry matches by advisory id, so it would also hide a NEW affected tar anywhere in the root tree. If `npm audit` ever lists a tar node outside node_modules/npm/, re-review instead of relying on this entry. Also re-review if the lockfile's integrity hashes are ever bypassed or stripped, if the Docker build ever runs `npm install` instead of `npm ci`, or if any script makes the linked npm install, pack or unpack something. Drop this entry once an npm release bundles tar >= 8.0.0, and bump the Dockerfile's npm pin with it.",
+      "acceptedOn": "2026-12-01",
+      "reviewBy": "2027-03-01"
+    },
+    {
+      "id": "GHSA-p96f-8xj2-g85p",
+      "package": "tar",
+      "title": "node-tar: ReadEntry pending PAX size reapplication permits metadata-body file smuggling",
+      "scope": "root",
+      "shipped": false,
+      "why": "The only affected copy in the audited tree is tar 7.5.22 bundled inside npm 11.21.3 (node_modules/npm/node_modules/tar); no other tar is installed. These are EXTRACTION bugs: they need the victim to unpack a hostile archive. The linked copy (node_modules/.bin/npm, npx) only launches `npm run` scripts and `npx --no-install` binaries already in node_modules, so it never downloads or unpacks a tarball; CI installs with the runner's own npm. The same npm VERSION does extract archives in one place outside this tree: the Dockerfile build stage pins `npm install -g npm@11.21.3` and runs `npm ci`. Every tarball it unpacks there is a registry package whose sha512 integrity is pinned in package-lock.json, so a hostile archive would need a tampered locked package, which the integrity check rejects. That npm also exists only in the build stage; the shipped node:22-alpine stage copies the backend's node_modules and the static build, not that npm.",
+      "noForwardFix": "Patched in tar 8.0.0, but a bundled dependency cannot be overridden, and npm 12.2.3 (the newest) still bundles tar ^7.5.22. npm audit's only remedy is a BREAKING downgrade to semantic-release 21.",
+      "tripwire": "This entry matches by advisory id, so it would also hide a NEW affected tar anywhere in the root tree. If `npm audit` ever lists a tar node outside node_modules/npm/, re-review instead of relying on this entry. Also re-review if the lockfile's integrity hashes are ever bypassed or stripped, if the Docker build ever runs `npm install` instead of `npm ci`, or if any script makes the linked npm install, pack or unpack something. Drop this entry once an npm release bundles tar >= 8.0.0, and bump the Dockerfile's npm pin with it.",
+      "acceptedOn": "2026-12-01",
+      "reviewBy": "2027-03-01"
+    },
+    {
+      "id": "GHSA-mpg7-vg3p-wc3m",
+      "package": "tar",
+      "title": "node-tar: Newline injection in PAX extended-header records enables entry-attribute forgery (path overwrite → npm postinstall RCE on Windows)",
+      "scope": "root",
+      "shipped": false,
+      "why": "The only affected copy in the audited tree is tar 7.5.22 bundled inside npm 11.21.3 (node_modules/npm/node_modules/tar); no other tar is installed. These are EXTRACTION bugs: they need the victim to unpack a hostile archive. The linked copy (node_modules/.bin/npm, npx) only launches `npm run` scripts and `npx --no-install` binaries already in node_modules, so it never downloads or unpacks a tarball; CI installs with the runner's own npm. The same npm VERSION does extract archives in one place outside this tree: the Dockerfile build stage pins `npm install -g npm@11.21.3` and runs `npm ci`. Every tarball it unpacks there is a registry package whose sha512 integrity is pinned in package-lock.json, so a hostile archive would need a tampered locked package, which the integrity check rejects. That npm also exists only in the build stage; the shipped node:22-alpine stage copies the backend's node_modules and the static build, not that npm. The postinstall-RCE route in this advisory needs npm to install a hostile archive on Windows; neither path here does (the linked copy never installs, the Docker build is Linux and installs only integrity-pinned lockfile tarballs).",
+      "noForwardFix": "Patched in tar 8.0.0, but a bundled dependency cannot be overridden, and npm 12.2.3 (the newest) still bundles tar ^7.5.22. npm audit's only remedy is a BREAKING downgrade to semantic-release 21.",
+      "tripwire": "This entry matches by advisory id, so it would also hide a NEW affected tar anywhere in the root tree. If `npm audit` ever lists a tar node outside node_modules/npm/, re-review instead of relying on this entry. Also re-review if the lockfile's integrity hashes are ever bypassed or stripped, if the Docker build ever runs `npm install` instead of `npm ci`, or if any script makes the linked npm install, pack or unpack something. Drop this entry once an npm release bundles tar >= 8.0.0, and bump the Dockerfile's npm pin with it.",
+      "acceptedOn": "2026-12-01",
+      "reviewBy": "2027-03-01"
+    },
+    {
+      "id": "GHSA-ffhw-4r4q-5cwv",
+      "package": "tar",
+      "title": "node-tar: Global PAX extended header injects attacker-controlled linkpath into tar.Parser entries, bypassing strict-mode validation",
+      "scope": "root",
+      "shipped": false,
+      "why": "The only affected copy in the audited tree is tar 7.5.22 bundled inside npm 11.21.3 (node_modules/npm/node_modules/tar); no other tar is installed. These are EXTRACTION bugs: they need the victim to unpack a hostile archive. The linked copy (node_modules/.bin/npm, npx) only launches `npm run` scripts and `npx --no-install` binaries already in node_modules, so it never downloads or unpacks a tarball; CI installs with the runner's own npm. The same npm VERSION does extract archives in one place outside this tree: the Dockerfile build stage pins `npm install -g npm@11.21.3` and runs `npm ci`. Every tarball it unpacks there is a registry package whose sha512 integrity is pinned in package-lock.json, so a hostile archive would need a tampered locked package, which the integrity check rejects. That npm also exists only in the build stage; the shipped node:22-alpine stage copies the backend's node_modules and the static build, not that npm.",
+      "noForwardFix": "Patched in tar 8.0.0, but a bundled dependency cannot be overridden, and npm 12.2.3 (the newest) still bundles tar ^7.5.22. npm audit's only remedy is a BREAKING downgrade to semantic-release 21.",
+      "tripwire": "This entry matches by advisory id, so it would also hide a NEW affected tar anywhere in the root tree. If `npm audit` ever lists a tar node outside node_modules/npm/, re-review instead of relying on this entry. Also re-review if the lockfile's integrity hashes are ever bypassed or stripped, if the Docker build ever runs `npm install` instead of `npm ci`, or if any script makes the linked npm install, pack or unpack something. Drop this entry once an npm release bundles tar >= 8.0.0, and bump the Dockerfile's npm pin with it.",
+      "acceptedOn": "2026-12-01",
+      "reviewBy": "2027-03-01"
+    },
+    {
+      "id": "GHSA-7c32-79xj-j3jp",
+      "package": "tar",
+      "title": "node-tar: A small archive exhausts memory or CPU through path-reservation bookkeeping",
+      "scope": "root",
+      "shipped": false,
+      "why": "The only affected copy in the audited tree is tar 7.5.22 bundled inside npm 11.21.3 (node_modules/npm/node_modules/tar); no other tar is installed. These are EXTRACTION bugs: they need the victim to unpack a hostile archive. The linked copy (node_modules/.bin/npm, npx) only launches `npm run` scripts and `npx --no-install` binaries already in node_modules, so it never downloads or unpacks a tarball; CI installs with the runner's own npm. The same npm VERSION does extract archives in one place outside this tree: the Dockerfile build stage pins `npm install -g npm@11.21.3` and runs `npm ci`. Every tarball it unpacks there is a registry package whose sha512 integrity is pinned in package-lock.json, so a hostile archive would need a tampered locked package, which the integrity check rejects. That npm also exists only in the build stage; the shipped node:22-alpine stage copies the backend's node_modules and the static build, not that npm.",
+      "noForwardFix": "Patched in tar 8.0.2, but a bundled dependency cannot be overridden, and npm 12.2.3 (the newest) still bundles tar ^7.5.22. npm audit's only remedy is a BREAKING downgrade to semantic-release 21.",
+      "tripwire": "This entry matches by advisory id, so it would also hide a NEW affected tar anywhere in the root tree. If `npm audit` ever lists a tar node outside node_modules/npm/, re-review instead of relying on this entry. Also re-review if the lockfile's integrity hashes are ever bypassed or stripped, if the Docker build ever runs `npm install` instead of `npm ci`, or if any script makes the linked npm install, pack or unpack something. Drop this entry once an npm release bundles tar >= 8.0.2, and bump the Dockerfile's npm pin with it.",
+      "acceptedOn": "2026-12-01",
+      "reviewBy": "2027-03-01"
+    },
+    {
+      "id": "GHSA-72fp-85cc-g945",
+      "package": "tar",
+      "title": "node-tar crashes the process with an uncaught exception on a 4-byte zstd magic header when the Node runtime lacks native zstd",
+      "scope": "root",
+      "shipped": false,
+      "why": "The only affected copy in the audited tree is tar 7.5.22 bundled inside npm 11.21.3 (node_modules/npm/node_modules/tar); no other tar is installed. These are EXTRACTION bugs: they need the victim to unpack a hostile archive. The linked copy (node_modules/.bin/npm, npx) only launches `npm run` scripts and `npx --no-install` binaries already in node_modules, so it never downloads or unpacks a tarball; CI installs with the runner's own npm. The same npm VERSION does extract archives in one place outside this tree: the Dockerfile build stage pins `npm install -g npm@11.21.3` and runs `npm ci`. Every tarball it unpacks there is a registry package whose sha512 integrity is pinned in package-lock.json, so a hostile archive would need a tampered locked package, which the integrity check rejects. That npm also exists only in the build stage; the shipped node:22-alpine stage copies the backend's node_modules and the static build, not that npm.",
+      "noForwardFix": "Patched in tar 8.0.0, but a bundled dependency cannot be overridden, and npm 12.2.3 (the newest) still bundles tar ^7.5.22. npm audit's only remedy is a BREAKING downgrade to semantic-release 21.",
+      "tripwire": "This entry matches by advisory id, so it would also hide a NEW affected tar anywhere in the root tree. If `npm audit` ever lists a tar node outside node_modules/npm/, re-review instead of relying on this entry. Also re-review if the lockfile's integrity hashes are ever bypassed or stripped, if the Docker build ever runs `npm install` instead of `npm ci`, or if any script makes the linked npm install, pack or unpack something. Drop this entry once an npm release bundles tar >= 8.0.0, and bump the Dockerfile's npm pin with it.",
+      "acceptedOn": "2026-12-01",
+      "reviewBy": "2027-03-01"
+    },
+    {
+      "id": "GHSA-ph3c-p786-j4rp",
+      "package": "tar",
+      "title": "node-tar: Non-finite PAX size (Infinity) bypasses validation, causing extraction entry loss and an uncaught exception when re-packing",
+      "scope": "root",
+      "shipped": false,
+      "why": "The only affected copy in the audited tree is tar 7.5.22 bundled inside npm 11.21.3 (node_modules/npm/node_modules/tar); no other tar is installed. These are EXTRACTION bugs: they need the victim to unpack a hostile archive. The linked copy (node_modules/.bin/npm, npx) only launches `npm run` scripts and `npx --no-install` binaries already in node_modules, so it never downloads or unpacks a tarball; CI installs with the runner's own npm. The same npm VERSION does extract archives in one place outside this tree: the Dockerfile build stage pins `npm install -g npm@11.21.3` and runs `npm ci`. Every tarball it unpacks there is a registry package whose sha512 integrity is pinned in package-lock.json, so a hostile archive would need a tampered locked package, which the integrity check rejects. That npm also exists only in the build stage; the shipped node:22-alpine stage copies the backend's node_modules and the static build, not that npm.",
+      "noForwardFix": "Patched in tar 7.5.24, but a bundled dependency cannot be overridden, and npm 12.2.3 (the newest) still bundles tar ^7.5.22. npm audit's only remedy is a BREAKING downgrade to semantic-release 21.",
+      "tripwire": "This entry matches by advisory id, so it would also hide a NEW affected tar anywhere in the root tree. If `npm audit` ever lists a tar node outside node_modules/npm/, re-review instead of relying on this entry. Also re-review if the lockfile's integrity hashes are ever bypassed or stripped, if the Docker build ever runs `npm install` instead of `npm ci`, or if any script makes the linked npm install, pack or unpack something. Drop this entry once an npm release bundles tar >= 7.5.24, and bump the Dockerfile's npm pin with it.",
       "acceptedOn": "2026-12-01",
       "reviewBy": "2027-03-01"
     }
